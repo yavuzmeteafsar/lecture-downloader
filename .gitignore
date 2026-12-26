@@ -1,0 +1,12 @@
+.DS_Store
+dist/
+build/
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+# local data never belongs in the repo
+*.mp4
+*.m4a
+.claude/

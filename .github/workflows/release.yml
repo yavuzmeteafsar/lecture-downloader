@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('extension/manifest.json'))['version'])")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in extension/manifest.json"
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Scripts parse
+        run: for f in extension/*.js; do node --check "$f"; done
+      - name: Zip
+        run: |
+          mkdir -p build/lecture-downloader out
+          cp -r extension/. build/lecture-downloader/
+          cp LICENSE build/lecture-downloader/
+          (cd build && zip -qr "../out/lecture-downloader-${VERSION}.zip" lecture-downloader)
+          cp "out/lecture-downloader-${VERSION}.zip" out/lecture-downloader.zip
+          (cd out && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Lecture Downloader ${{ env.VERSION }}
+          files: |
+            out/lecture-downloader-${{ env.VERSION }}.zip
+            out/lecture-downloader.zip
+            out/SHA256SUMS.txt
